@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""
+Print:
+  - Exact file size in bytes
+  - 10-byte samples taken at regular intervals from beginning to end
+
+Usage:
+    python fileprobe.py /path/to/file
+"""
+
+from pathlib import Path
+import sys
+
+
+SAMPLE_SIZE = 10
+NUM_SAMPLES = 10
+
+
+def main() -> int:
+    if len(sys.argv) != 2:
+        print(f"Usage: {Path(sys.argv[0]).name} <file>")
+        return 1
+
+    file_path = Path(sys.argv[1])
+
+    if not file_path.is_file():
+        print(f"Error: '{file_path}' is not a file")
+        return 1
+
+    size = file_path.stat().st_size
+    print(f"File size: {size} bytes")
+
+    if size == 0:
+        print("File is empty")
+        return 0
+
+    if NUM_SAMPLES == 1:
+        offsets = [0]
+    else:
+        offsets = [
+            min((i * (size - 1)) // (NUM_SAMPLES - 1), max(size - 1, 0))
+            for i in range(NUM_SAMPLES)
+        ]
+
+    with file_path.open("rb") as f:
+        for idx, offset in enumerate(offsets, start=1):
+            f.seek(offset)
+            data = f.read(SAMPLE_SIZE)
+
+            hex_sample = data.hex(" ")
+            ascii_sample = "".join(
+                chr(b) if 32 <= b <= 126 else "."
+                for b in data
+            )
+
+            print(
+                f"Sample {idx:02d} | "
+                f"offset={offset:>12} | "
+                f"hex={hex_sample:<29} | "
+                f"ascii={ascii_sample}"
+            )
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

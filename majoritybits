@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""
+majoritybits.py
+
+Create an output file whose bits are the majority vote of three input files.
+
+For each bit position:
+    output_bit = 1 if at least 2 of the 3 input bits are 1
+    output_bit = 0 otherwise
+
+Usage:
+    python majoritybits.py file1.bin file2.bin file3.bin output.bin
+"""
+
+from pathlib import Path
+import sys
+
+
+CHUNK_SIZE = 1024 * 1024  # 1 MiB
+
+
+def majority_byte(a: int, b: int, c: int) -> int:
+    """
+    Bitwise majority of three bytes.
+
+    Boolean majority can be implemented as:
+        (a & b) | (a & c) | (b & c)
+    """
+    return (a & b) | (a & c) | (b & c)
+
+
+def main() -> int:
+    if len(sys.argv) != 5:
+        print(
+            f"Usage: {Path(sys.argv[0]).name} "
+            "file1 file2 file3 output",
+            file=sys.stderr,
+        )
+        return 1
+
+    file1, file2, file3, output = sys.argv[1:]
+
+    size1 = Path(file1).stat().st_size
+    size2 = Path(file2).stat().st_size
+    size3 = Path(file3).stat().st_size
+
+    if size1 != size2 or size1 != size3:
+        print(
+            f"Error: sizes differ: "
+            f"{size1}, {size2}, {size3} bytes",
+            file=sys.stderr,
+        )
+        return 1
+
+    with (
+        open(file1, "rb") as f1,
+        open(file2, "rb") as f2,
+        open(file3, "rb") as f3,
+        open(output, "wb") as out,
+    ):
+        while True:
+            b1 = f1.read(CHUNK_SIZE)
+            b2 = f2.read(CHUNK_SIZE)
+            b3 = f3.read(CHUNK_SIZE)
+
+            if not b1:
+                break
+
+            result = bytearray(len(b1))
+
+            for i in range(len(b1)):
+                result[i] = majority_byte(b1[i], b2[i], b3[i])
+
+            out.write(result)
+
+    print(f"Created {output} ({size1} bytes)")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
